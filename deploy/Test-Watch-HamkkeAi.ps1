@@ -17,6 +17,25 @@ try {
 Assert-Equal (Get-HamkkeRolloutPlan '' $knownGood $candidate $candidate @{knownGood=$knownGood;rejected=$candidate}).Action 'Pinned' 'known-bad commit'
 Assert-Equal (Get-HamkkeRolloutPlan '' $knownGood $candidate $next @{knownGood=$knownGood;rejected=$candidate}).Action 'Recover' 'known-good recovery'
 
+function Test-RepeatAclInitialization {
+    $fixture = @{ Acl=(Microsoft.PowerShell.Security\Get-Acl -LiteralPath $PSScriptRoot); Writes=0 }
+    $fixture.Acl.SetAccessRuleProtection($true,$false)
+    $sid = [Security.Principal.WindowsIdentity]::GetCurrent().User
+    $fixture.Acl.AddAccessRule([Security.AccessControl.FileSystemAccessRule]::new($sid,'Read','Allow'))
+    function Get-Acl([string]$LiteralPath) { $fixture.Acl }
+    function Set-Acl([string]$LiteralPath,$AclObject) {
+        $fixture.Writes++
+        $fixture.Acl = $AclObject
+    }
+    $context = [pscustomobject]@{State=$PSScriptRoot}
+    Initialize-HamkkeState $context
+    Assert-Equal $fixture.Writes 1 'initial deployment protects the runtime directory'
+    Assert-Equal $fixture.Acl.AreAccessRulesProtected $true 'runtime permissions remain protected'
+    Initialize-HamkkeState $context
+    Assert-Equal $fixture.Writes 1 'recurring task skips writing the already-correct ACL'
+}
+Test-RepeatAclInitialization
+
 function Invoke-DeployFixture([string]$Scenario, [string]$Mode='Deploy') {
     $created = [DateTime]::UtcNow.AddMinutes(-1)
     $fixture = @{

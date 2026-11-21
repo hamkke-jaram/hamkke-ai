@@ -61,13 +61,15 @@ function Initialize-HamkkeState($Context) {
     $null = [IO.Directory]::CreateDirectory($Context.State)
     $null = Resolve-HamkkeDirectory $Context.State
     $acl = Get-Acl -LiteralPath $Context.State
+    $current = $acl.Sddl
     $acl.SetAccessRuleProtection($true,$false)
     foreach ($rule in @($acl.Access)) { $acl.RemoveAccessRuleAll($rule) }
     foreach ($sid in [Security.Principal.WindowsIdentity]::GetCurrent().User, [Security.Principal.SecurityIdentifier]::new('S-1-5-18')) {
         $rule = [Security.AccessControl.FileSystemAccessRule]::new($sid,'FullControl','ContainerInherit,ObjectInherit','None','Allow')
         $acl.AddAccessRule($rule)
     }
-    Set-Acl -LiteralPath $Context.State -AclObject $acl
+    # An unattended Limited task cannot reapply an already-correct descriptor.
+    if ($acl.Sddl -cne $current) { Set-Acl -LiteralPath $Context.State -AclObject $acl }
 }
 
 function Write-HamkkeLog($Context,[string]$Message) {
