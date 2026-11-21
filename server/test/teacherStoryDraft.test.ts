@@ -127,9 +127,18 @@ describe('교사 이야기 초안', () => {
     { ...answer, content:'아이가 혼자 컵을 옮김.' },
     { ...answer, title:'가'.repeat(41) },
     { ...answer, content:'가'.repeat(1000)+'요' },
+    { ...answer, content:'등원할 때 아이가 혼자 노란 컵을 선반에 올려놓았어요.' },
+    { ...answer, title:'점심 시간의 노란 컵' },
   ])('근거가 없는 인용·수량과 어미·길이 규칙을 검사한다', async bad => {
     const model = fakeProvider([JSON.stringify({ observed:true, ...bad })]);
     await expect(createTeacherStoryDraft(origin,model,createQueue(1,1),api())('token',input)).rejects.toMatchObject({status:422});
+  });
+
+  it('메모에 있는 일과 낱말은 띄어쓰기가 달라도 살리고, 없는 일과는 보태지 않는다', async () => {
+    const { addsRoutine } = await import('../src/teacherStoryDraft.ts');
+    expect(addsRoutine('바깥놀이 때 컵을 옮겼어요.', '바깥 놀이 때 컵 옮김')).toBe(false);
+    expect(addsRoutine('등원할 때 컵을 옮겼어요.', '컵 옮김')).toBe(true);
+    expect(addsRoutine('노란 컵을 옮겼어요.', '노란 컵 옮김')).toBe(false);
   });
 
   it('구체적인 관찰이 없는 메모는 예시로 채우지 않는다', async () => {

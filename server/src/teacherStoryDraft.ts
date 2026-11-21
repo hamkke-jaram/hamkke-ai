@@ -39,7 +39,7 @@ const writePrompt = [
   '관찰이 있으면 observed=true. 제목은 실제 장면을 나타내는 간결한 한국어(40자 이하), 본문은 메모의 단편을 자연스러운 해요체 과거형 문장 한두 개 이상으로 정리하세요(1000자 이하). 짧은 한 장면은 한 문장이면 됩니다.',
   '사물·수량·장소·선후관계와 누가 무엇을 했는지, 혼자인지 함께인지, 부정 표현과 불확실한 부분을 그대로 보존하세요. 말하지 않은 대사나 행동, 일과, 감정, 능력 평가, 원인, 조언, 향후 계획을 보태지 마세요.',
   '제목은 짧은 명사구로 씁니다. 메모식 동사 어미나 긴 부정문 대신 관찰한 행동 하나에 초점을 맞추세요. 본문은 메모의 “~함”, “~음” 같은 축약 어미를 “~했어요”, “~하지 않았어요”처럼 마무리하세요.',
-  '메모 첫머리의 시간·활동 이름이 있으면 본문 첫 문장에 그대로 살리세요. 예를 들어 “등원할 때”가 있으면 “등원할 때”로 시작하세요. 메모에 없는 시간은 만들지 마세요.',
+  '메모 첫머리에 시간·활동 이름이 적혀 있을 때만 본문 첫 문장에 그 말을 그대로 살리세요. 메모에 없는 시간·일과·활동 이름은 만들지 마세요.',
   '하지 않았다는 사실을 할 수 없다는 의미로 해석하지 마세요. 제목에도 같은 원칙을 지키세요.',
   '인사나 메타 설명 없이 JSON만 답하세요.',
 ].join('\n');
@@ -62,6 +62,19 @@ const starterCheckPrompt = [
   '단순히 일반적인 생활이나 놀이를 묻는 것은 괜찮습니다. JSON만 답하세요.',
 ].join('\n');
 
+/**
+ * 메모에 없으면 초안에 새로 넣지 않는 일과·시간 낱말. 모델이 프롬프트의 예시나 흔한 어린이집 일과를
+ * 덧붙여(예: 메모에 없던 '등원할 때') 보호자에게 사실과 다른 장면을 전하는 것을 막는다. 띄어쓰기는 무시하고 비교한다.
+ */
+const ROUTINE_WORDS = ['등원', '하원', '귀가', '낮잠', '점심', '간식', '아침', '저녁', '오전', '오후', '식사', '산책',
+  '바깥놀이', '실외놀이', '자유놀이', '대집단', '소집단', '수업'];
+
+export function addsRoutine(draft: string, memo: string): boolean {
+  const squash = (s: string) => s.normalize('NFKC').replace(/\s+/gu, '');
+  const d = squash(draft), m = squash(memo);
+  return ROUTINE_WORDS.some(word => d.includes(word) && !m.includes(word));
+}
+
 function validDraft(value: unknown, memo: string): Draft | null {
   if (!value || typeof value !== 'object' || !('observed' in value)) return null;
   if (value.observed === false) throw needsObservation();
@@ -75,6 +88,7 @@ function validDraft(value: unknown, memo: string): Draft | null {
       [...FORBIDDEN_PATTERNS, ...LABELING_PATTERNS].some(re => re.test(text))) return null;
   // Keep any verbatim speech and numbers anchored in the teacher's own words.
   const original = memo.normalize('NFKC');
+  if (addsRoutine(title + ' ' + content, memo)) return null;
   if (/못|어려워|어려움|어려웠/u.test(text) && !/못|어렵|어려/u.test(original)) return null;
   const numbers = new Set(original.match(/\d+(?:\.\d+)?/gu) ?? []);
   if ((text.match(/\d+(?:\.\d+)?/gu) ?? []).some(n => !numbers.has(n))) return null;

@@ -78,6 +78,10 @@ try {
     note('warn', 'AI_SHARED_SECRET 이 없어 개발용 기본값을 쓰고 있어요. 배포할 때는 꼭 따로 정해 주세요.');
   }
   for (const warning of config.warnings) note('warn', warning);
+  if (!config.daycareApiOrigin) {
+    // 비어 있으면 두 기능이 요청마다 503(DRAFT_UNAVAILABLE 등)으로만 끝나 원인을 찾기 어렵다. 시작할 때 한 번 알린다.
+    note('warn', 'DAYCARE_API_ORIGIN 이 비어 있어 선생님 이야기 AI 초안과 어린이집 AI 코칭을 쓸 수 없어요. 로컬은 http://127.0.0.1:8080 처럼 API 주소를 정해 주세요.');
+  }
   start(config);
 } catch (err) {
   if (err instanceof ConfigError) {
