@@ -29,3 +29,5 @@ node server/evidence/build.mjs
 ```
 
 빌드는 보관 파일의 해시와 각 신규 근거의 원문 구절을 검증한 뒤 SQLite 파일을 생성합니다. `korean/verify_downloads.py`는 국내 자료를 발행처에서 다시 받아 대조하고, `international/download_dfe.py`는 영국 교육부 자료에서 해당 절을 추출합니다. 자료의 내용이나 추천을 변경해 배포할 때는 새 버전을 부여합니다. 전달을 마친 기록에는 당시 근거 버전과 출처가 함께 저장됩니다.
+
+Windows에서 이전 AI 프로세스가 열어 둔 `care-2026-11-21.sqlite`를 배포 중에도 읽을 수 있도록 이 파일을 함께 보관합니다. 서버는 다시 시작한 뒤 `care-2026-11-21-v2.sqlite`를 읽습니다.
