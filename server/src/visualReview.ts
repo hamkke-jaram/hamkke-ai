@@ -677,10 +677,9 @@ export async function reviewedObservation(provider: VisionProvider, request: Vis
   const expressionChecked = contactChecked && await reconcileFaceExpressions(contactChecked,provider,request.images,frameTimes,request.signal);
   const earWitnessTimes = witnessTimes.filter((_time,i)=>witnesses[i]?.childCoversOwnEars);
   const observation = expressionChecked && await reconcileEarTiming(expressionChecked,provider,request.images,frameTimes,earWitnessTimes,request.signal);
-  // 선생님용 두 줄: 재확인 결과가 초안과 다르면 빼고(keepLinesIfUnchanged), 재확인을 지나지 않은 주장이 있으면 그 줄만 뺀다
-  // (screenLines). 서로 다른 사진이 두 장 미만이면 시간에 걸친 행동을 확인할 수 없어 뺀다.
-  // 빠진 줄은 재확인을 지난 태그로 채운다(fillLinesFromTags). 태그 문구만 쓰므로 새 주장은 생기지 않는다.
+  // 서로 다른 시각의 사진이 있어야 선생님용 두 줄을 보여 준다.
+  // 재확인에서 빠진 줄은 남은 태그의 문구로 채운다.
   const final = keepLinesIfUnchanged(observation, draft);
-  const screened = distinctImages < 2 ? withoutLines(final) : screenLines(final);
-  return { ...generated, raw, observation:fillLinesFromTags(screened) };
+  const hasTemporalEvidence = distinctImages >= 2 && frameTimes.some(t => t !== frameTimes[0]);
+  return { ...generated, raw, observation:hasTemporalEvidence ? fillLinesFromTags(screenLines(final)) : withoutLines(final) };
 }

@@ -37,8 +37,9 @@ describe('POST /ai/v1/analyze — 성공', () => {
   it('관찰 기록과 영수증을 돌려준다', async () => {
     const { app, provider } = testApp();
     const payload = sessionPayload({ src: 'INSTITUTION', sub: '99', cid: 12 });
+    const frames = [frame(20), frame(0, makeJpeg({ size: 2049 })), frame(10, makeJpeg({ size: 2050 }))];
     const response = await app.handle(
-      analyzeRequest({ token: sessionToken(payload), body: { frames: [frame(20), frame(0), frame(10)], durationSec: 30 } }),
+      analyzeRequest({ token: sessionToken(payload), body: { frames, durationSec: 30 } }),
     );
     expect(response.status).toBe(200);
     const body = parse(response);
@@ -125,7 +126,6 @@ describe('POST /ai/v1/analyze — 성공', () => {
       adultResponses: [],
       moments: [{ t: 12.483, note: '아이가 자동차를 굴려요.' }],
       peopleCount: 3,
-      childLine: '아이는 혼자 놀아요.',
     });
   });
 });

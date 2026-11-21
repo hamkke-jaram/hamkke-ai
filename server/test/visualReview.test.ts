@@ -436,6 +436,23 @@ function mockProvider(generate: VisionProvider['generate']): VisionProvider {
 }
 
 describe('원본 생성 및 별도 화면 점검 순서', () => {
+  it.each([
+    ['사진 한 장', ['a'], [0], false],
+    ['같은 사진 반복', ['a', 'a'], [0, 1], false],
+    ['여러 사진의 같은 시각', ['a', 'b'], [0, 0], false],
+    ['서로 다른 시각의 서로 다른 사진', ['a', 'b'], [0, 1], true],
+  ] as const)('%s에 맞춰 확인된 태그의 선생님 줄을 표시한다', async (_description, images, frameTimes, showLines) => {
+    const before = draft('아이가 블록을 쌓아요. 어른은 옆에 앉아 있어요.', {
+      peopleCount: 2, childStates: ['FOCUSED'], adultResponses: ['WAITING'],
+    });
+    const input = { ...buildPrompt(frameTimes, 1), images: [...images], signal: new AbortController().signal };
+    const provider = mockProvider(async call => JSON.stringify(call === input ? before : { ...joint, activity:'NO_CLEAR_PLAY' }));
+    const { observation } = await reviewedObservation(provider, input, frameTimes);
+    expect(observation?.childStates).toEqual(['FOCUSED']);
+    expect(observation?.childLine).toBe(showLines ? '아이는 한 가지에 푹 빠져 있어요.' : undefined);
+    expect(observation?.parentLine).toBe(showLines ? '어른은 기다려 줘요.' : undefined);
+  });
+
   it('원래 지시문을 먼저 사용하고 검토 모델이 다르더라도 초안을 실제 작성한 모델 이름을 반환한다', async () => {
     const input = request();
     const calls: VisionRequest[] = [];
