@@ -10,6 +10,8 @@ const origin = 'https://service.example.test';
 const input = { childId: 75, memo: '아이가 혼자 노란 컵을 선반에 올려놓음.' };
 const answer = { title: '선반에 놓은 노란 컵', content: '아이가 혼자 노란 컵을 선반에 올려놓았어요.' };
 const generated = JSON.stringify({ observed: true, ...answer });
+const starter = { title: '가정에서의 일상', content: '아이가 집에서 어떤 놀이를 하며 시간을 보내나요?' };
+const generatedStarter = JSON.stringify(starter);
 const passed = '{"faithful":true}';
 const allowed = () => new Response(null, { status: 200, headers: { 'content-type': 'application/json' } });
 const api = () => vi.fn<typeof fetch>().mockImplementation(async () => allowed());
@@ -38,15 +40,51 @@ describe('교사 이야기 초안', () => {
     for (const privateValue of [input.memo, answer.content, 'teacher-only']) expect(logs).not.toContain(privateValue);
   });
 
-  it('비어 있는 메모, 잘못된 아이, 다른 필드, 크기 초과 또는 로그인 누락은 보내지 않는다', async () => {
+  it.each(['', ' \n\t　'])('빈 메모 %j 는 별도 질문 초안을 생성하고 아이 또는 계정 정보를 모델에 보내지 않는다', async memo => {
+    const access = api(), model = fakeProvider([generatedStarter, passed]), general = fakeProvider(), log = vi.fn();
+    const app = createApp({ config, provider:general, draftModel:model, coachingFetch:access, log });
+    const res = await app.handle(request({ childId: input.childId, memo }));
+    expect(res.status).toBe(200);
+    expect(JSON.parse(res.body)).toEqual(starter);
+    expect(res.headers['Cache-Control']).toBe('no-store');
+    expect(access).toHaveBeenCalledTimes(2);
+    expect(general.calls).toHaveLength(0);
+    expect(model.calls.map(call => ({ data: JSON.parse(call.user), images: call.images }))).toEqual([
+      { data: {}, images: [] },
+      { data: { draft: starter }, images: [] },
+    ]);
+    const logs = JSON.stringify(log.mock.calls);
+    for (const privateValue of [starter.content, 'teacher-only']) expect(logs).not.toContain(privateValue);
+  });
+
+  it('누락된 메모, 잘못된 아이, 다른 필드, 크기 초과 또는 로그인 누락은 보내지 않는다', async () => {
     const access = api(), model = fakeProvider();
     const app = createApp({ config, provider:model, draftModel:model, coachingFetch:access, log:vi.fn() });
-    for (const body of [{ ...input,memo:'　' },{ ...input,memo:'가'.repeat(1001) },{ ...input,childId:0 },{ ...input,image:'x' }])
+    for (const body of [{ childId: input.childId }, { ...input, memo: null }, { ...input, memo: '　'.repeat(1001) },
+      { ...input,memo:'가'.repeat(1001) },{ ...input,childId:0 },{ ...input,image:'x' }])
       expect((await app.handle(request(body))).status).toBe(400);
     expect((await app.handle(request({ ...input,memo:'가'.repeat(4000) }))).status).toBe(413);
     expect((await app.handle(request(input,null))).status).toBe(401);
     expect(access).not.toHaveBeenCalled();
     expect(model.calls).toHaveLength(0);
+  });
+
+  it('빈 메모에서 관찰처럼 보이는 진술과 관찰을 전제한 질문을 반환하지 않는다', async () => {
+    const model = fakeProvider([
+      JSON.stringify(answer),
+      JSON.stringify({ ...starter, content: '오늘 아이가 컵을 선반에 올렸는데 집에서도 그렇게 하나요?' }),
+      '{"faithful":false}',
+    ]);
+    const access = api(), log = vi.fn();
+    const app = createApp({ config, provider:fakeProvider(), draftModel:model, coachingFetch:access, log });
+    const res = await app.handle(request({ childId: input.childId, memo: '' }));
+    expect(res.status).toBe(503);
+    expect(res.body).toContain('DRAFT_UNAVAILABLE');
+    expect(res.body).not.toContain('선반');
+    expect(JSON.stringify(log.mock.calls)).not.toContain('선반');
+    expect(model.calls.map(call => JSON.parse(call.user))).toEqual([
+      {}, {}, { draft: { ...starter, content: '오늘 아이가 컵을 선반에 올렸는데 집에서도 그렇게 하나요?' } },
+    ]);
   });
 
   it('연결 없는 계정과 도중에 연결이 해제된 계정에는 결과를 전달하지 않는다', async () => {
@@ -59,6 +97,18 @@ describe('교사 이야기 초안', () => {
     await expect(draft('token',input)).rejects.toMatchObject({ status:404 });
     access.mockResolvedValueOnce(new Response(null, {headers:{'content-type':'text/html'}}));
     await expect(draft('token',input)).rejects.toMatchObject({ status:503 });
+    expect(model.calls).toHaveLength(2);
+  });
+
+  it('빈 메모에서도 교사 연결 확인 전에는 모델을 호출하지 않고 생성 뒤 철회되면 전달하지 않는다', async () => {
+    const access = api(), model = fakeProvider([generatedStarter, passed]);
+    const draft = createTeacherStoryDraft(origin, model, createQueue(1,1), access);
+    const empty = { childId: input.childId, memo: '' };
+    access.mockResolvedValueOnce(new Response(null, {status:404}));
+    await expect(draft('token', empty)).rejects.toMatchObject({ status:404 });
+    expect(model.calls).toHaveLength(0);
+    access.mockResolvedValueOnce(allowed()).mockResolvedValueOnce(new Response(null, {status:404}));
+    await expect(draft('token', empty)).rejects.toMatchObject({ status:404 });
     expect(model.calls).toHaveLength(2);
   });
 
