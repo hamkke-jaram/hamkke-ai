@@ -38,7 +38,7 @@ function makeApp(fetchApi = vi.fn<typeof fetch>().mockResolvedValue(ok()), selec
 }
 describe('공개 자료 검색과 교사 검토용 추천', () => {
   it('내려받은 원문에서 재구성한 근거·출처·검색 색인이 배포된 DB와 일치한다', () => {
-    const disk = new DatabaseSync(new URL('../evidence/care-2026-11-21.sqlite',import.meta.url),{readOnly:true});
+    const disk = new DatabaseSync(new URL('../evidence/care-2026-11-21-v2.sqlite',import.meta.url),{readOnly:true});
     const built = new DatabaseSync(':memory:');
     try {
       populateEvidence(built);
@@ -127,13 +127,15 @@ describe('공개 자료 검색과 교사 검토용 추천', () => {
   ])('가림이 불확실하거나 다른 대상의 귀를 가리면 관련 자료를 제외한다 (%s)', text => {
     expect(findEvidence([text], 36).map(c => c.passage.topic)).not.toContain('ear-cover');
   });
-  it('ear-cover는 자료의 연령 범위에 맞을 때 일상 놀이와 함께 있어도 우선한다', () => {
+  it('월령을 모르면 귀 가림에 관한 연령 제한 없는 근거만 찾는다', () => {
     const earCover = '아이가 손으로 귀를 가리고 있어요.';
-    const topics = (age: number | null) => findEvidence([scene, earCover], age).map(c => c.passage.topic);
-    expect(topics(59)[0]).toBe('ear-cover');
-    expect(topics(59)).toContain('build');
-    expect(topics(60)).not.toContain('ear-cover');
-    expect(topics(null)).not.toContain('ear-cover');
+    const atAge = (age: number | null) => findEvidence([scene, earCover], age).map(c => c.passage);
+    expect(atAge(59)[0]?.id).toBe('DEVON-EAR-COVER');
+    expect(atAge(59).map(p => p.topic)).toContain('build');
+    expect(atAge(60).filter(p => p.topic === 'ear-cover').map(p => p.id)).toEqual(['HARROW-EAR-COVER']);
+    expect(atAge(null).map(p => p.id)).toEqual(['HARROW-EAR-COVER']);
+    expect(findEvidence(['어른이 손으로 귀를 가리고 있어요.'], null)).toEqual([]);
+    expect(findEvidence(['아이가 손을 귀 옆으로 올리지만 닿지 않아요.'], null)).toEqual([]);
   });
   it('모델이 놀이 근거부터 선택해도 귀 가림에 직접 대응하는 근거를 먼저 돌려준다', async () => {
     const candidates = findEvidence([scene,'아이가 양손으로 귀를 가려요.'], 36);
@@ -197,7 +199,7 @@ describe('공개 자료 검색과 교사 검토용 추천', () => {
         if (passage.topic === topic) covered.add(passage.id);
       }
     }
-    const db = new DatabaseSync(new URL('../evidence/care-2026-11-21.sqlite', import.meta.url), {readOnly:true});
+    const db = new DatabaseSync(new URL('../evidence/care-2026-11-21-v2.sqlite', import.meta.url), {readOnly:true});
     try {
       const missing = db.prepare('SELECT id FROM passage ORDER BY id').all()
         .map(row => String(row.id)).filter(id => !covered.has(id));

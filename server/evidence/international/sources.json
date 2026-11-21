@@ -209,5 +209,17 @@
     "sha256": "d65ae5f6c4d59984c82b9202e3036a2ab4c3e69fd468d0d9ae8ca7fbab576091",
     "retrievedAt": "2026-11-21",
     "retrieval": "Verified short first-party text excerpts from Identification and Planned provision in the setting. No links, media or third-party content retained. Devon reuse policy: https://www.devon.gov.uk/copyright/"
+  },
+  {
+    "sourceKey": "harrow-sensory-support",
+    "title": "Sensory and Physical · Ordinarily Available Inclusive Provision",
+    "publisher": "영국 해로 자치구",
+    "url": "https://www.harrow.gov.uk/send-local-offer/ordinarily-available-inclusive-provision-oaip-easy-read/4",
+    "license": "© London Borough of Harrow. Contains public sector information licensed under the Open Government Licence v3.0. Excerpts only.",
+    "licenseUrl": "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/",
+    "asset": "harrow-sensory-support.txt",
+    "sha256": "2f076083a8115bcb6e9eabae1578a43b40258b15fe763d02319b39e05e10979e",
+    "retrievedAt": "2026-11-21",
+    "retrieval": "First-party observations and everyday classroom support from the Sensory Differences section. Text excerpts verified against the published page. Harrow reuse policy: https://www.harrow.gov.uk/council/data-protection/3"
   }
 ]

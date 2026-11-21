@@ -18,7 +18,7 @@ interface Passage {
 }
 interface Candidate { observation: string; passage: Passage }
 
-const db = new DatabaseSync(new URL('../evidence/care-2026-11-21.sqlite', import.meta.url), { readOnly: true });
+const db = new DatabaseSync(new URL('../evidence/care-2026-11-21-v2.sqlite', import.meta.url), { readOnly: true });
 db.exec('PRAGMA temp_store=MEMORY; PRAGMA query_only=ON;');
 export const CORPUS_VERSION = db.prepare('SELECT version FROM metadata').get()!.version as string;
 const documentByExcerpt = db.prepare(`
@@ -43,7 +43,8 @@ const search = db.prepare(`
   WHERE evidence_search MATCH :query
     AND ((:age IS NULL AND p.minAge=0 AND p.maxAge IS NULL)
       OR (:age >= p.minAge AND :age <= coalesce(p.maxAge,71)))
-  ORDER BY bm25(evidence_search, 4.0, 1.0, 1.0), p.id`);
+  ORDER BY CASE WHEN p.topic = 'ear-cover' AND p.maxAge IS NULL THEN 1 ELSE 0 END,
+    bm25(evidence_search, 4.0, 1.0, 1.0), p.id`);
 
 const cryingVerb = /(?<![가-힣])(?:울고(?!\s+있(?:는|던|다[는고]|을))|울(?:어요|면서|며|지만|었(?:어요|고|으며|지만|는데)|기\s*시작(?:해요|했어요|하고|하며))|울음을\s*터뜨(?:려요|렸어요|리고|리며)|흐느(?:껴요|꼈어요|끼고|끼며|끼면서))(?![가-힣])/u;
 const visibleCrying = /(?<![가-힣])(?:울고\s+있는\s+모습이\s+보(?:여요|입니다)|눈물을\s*흘(?:려요|렸어요|리고|리며|리면서)|눈물이\s*(?:흘러요|흐르고))(?![가-힣])/u;
