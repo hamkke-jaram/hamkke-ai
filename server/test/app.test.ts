@@ -31,6 +31,9 @@ import {
 const GOOD = JSON.stringify(GOOD_OUTPUT);
 
 describe('POST /ai/v1/analyze — 성공', () => {
+  // 모델이 선생님용 두 줄을 쓰지 않았으므로, 재확인을 지난 첫 태그로 만든 줄이 붙는다(fillLinesFromTags).
+  const TAG_LINES = { childLine: '아이는 어른과 함께 놀아요.', parentLine: '어른은 기다려 줘요.' };
+
   it('관찰 기록과 영수증을 돌려준다', async () => {
     const { app, provider } = testApp();
     const payload = sessionPayload({ src: 'INSTITUTION', sub: '99', cid: 12 });
@@ -39,7 +42,7 @@ describe('POST /ai/v1/analyze — 성공', () => {
     );
     expect(response.status).toBe(200);
     const body = parse(response);
-    expect(body.observation).toEqual({ ...GOOD_OUTPUT, adultResponses: ['WAITING'] });
+    expect(body.observation).toEqual({ ...GOOD_OUTPUT, adultResponses: ['WAITING'], ...TAG_LINES });
     expect(body.modelVersion).toBe('fake-vl:1');
     expect(body.promptVersion).toBe(PROMPT_VERSION);
     expect(body.analyzedFrames).toBe(3);
@@ -53,7 +56,7 @@ describe('POST /ai/v1/analyze — 성공', () => {
       cid: 12,
       src: 'INSTITUTION',
       jti: payload.jti,
-      obs: { ...GOOD_OUTPUT, adultResponses: ['WAITING'] },
+      obs: { ...GOOD_OUTPUT, adultResponses: ['WAITING'], ...TAG_LINES },
       mv: 'fake-vl:1',
       pv: PROMPT_VERSION,
       fc: 3,
@@ -122,6 +125,7 @@ describe('POST /ai/v1/analyze — 성공', () => {
       adultResponses: [],
       moments: [{ t: 12.483, note: '아이가 자동차를 굴려요.' }],
       peopleCount: 3,
+      childLine: '아이는 혼자 놀아요.',
     });
   });
 });

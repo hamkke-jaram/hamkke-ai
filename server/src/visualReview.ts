@@ -1,6 +1,6 @@
 // Review an existing observation against the same images. The writer always sees its
 // original instructions and never receives this review or the evaluator's labels.
-import { normaliseObservation, parseModelJson, keepLinesIfUnchanged, withoutLines, MAX_SUMMARY_SENTENCES, MAX_SUMMARY_LENGTH, MAX_NOTE_LENGTH, MAX_MOMENTS, limitText } from './observation.ts';
+import { normaliseObservation, parseModelJson, keepLinesIfUnchanged, withoutLines, fillLinesFromTags, MAX_SUMMARY_SENTENCES, MAX_SUMMARY_LENGTH, MAX_NOTE_LENGTH, MAX_MOMENTS, limitText } from './observation.ts';
 import type { Observation } from './observation.ts';
 import { toVisionOutput, ProviderTimeoutError } from './provider.ts';
 import type { VisionProvider, VisionRequest } from './provider.ts';
@@ -679,6 +679,8 @@ export async function reviewedObservation(provider: VisionProvider, request: Vis
   const observation = expressionChecked && await reconcileEarTiming(expressionChecked,provider,request.images,frameTimes,earWitnessTimes,request.signal);
   // 선생님용 두 줄: 재확인 결과가 초안과 다르면 빼고(keepLinesIfUnchanged), 재확인을 지나지 않은 주장이 있으면 그 줄만 뺀다
   // (screenLines). 서로 다른 사진이 두 장 미만이면 시간에 걸친 행동을 확인할 수 없어 뺀다.
+  // 빠진 줄은 재확인을 지난 태그로 채운다(fillLinesFromTags). 태그 문구만 쓰므로 새 주장은 생기지 않는다.
   const final = keepLinesIfUnchanged(observation, draft);
-  return { ...generated, raw, observation:distinctImages < 2 ? withoutLines(final) : screenLines(final) };
+  const screened = distinctImages < 2 ? withoutLines(final) : screenLines(final);
+  return { ...generated, raw, observation:fillLinesFromTags(screened) };
 }
