@@ -217,6 +217,27 @@ export function keepLinesIfUnchanged(final: Observation | null, draft: Observati
   };
 }
 
+/**
+ * 모델이 쓴 줄이 검사에서 빠졌을 때, 재확인을 지난 첫 태그로 한 줄을 만든다(예: "아이는 한 가지에 푹 빠져 있어요.").
+ * 확인된 태그의 표시 문구만 쓰므로 새 주장이 생기지 않는다. 모델 줄이 남아 있으면 그대로 두고, 같은 줄 규칙(acceptLine)도 거친다.
+ * 이게 없으면 재확인 단계가 무엇이든 하나 고칠 때마다 두 줄이 모두 사라져 선생님 화면에 태그만 남는다.
+ * 아이가 보이지 않으면 만들지 않고, 사람이 한 명뿐이면 어른 줄을 만들지 않는다(withLines 와 같은 조건).
+ */
+export function fillLinesFromTags(obs: Observation | null): Observation | null {
+  if (!obs || obs.peopleCount === 0) return obs;
+  const firstChild = obs.childStates[0];
+  const firstAdult = obs.adultResponses[0];
+  const childLine = obs.childLine ??
+    (firstChild ? acceptLine(`아이는 ${CHILD_STATE_LABELS[firstChild]}.`, '아이') ?? undefined : undefined);
+  const parentLine = obs.parentLine ??
+    (obs.peopleCount >= 2 && firstAdult ? acceptLine(`어른은 ${ADULT_RESPONSE_LABELS[firstAdult]}.`, '어른') ?? undefined : undefined);
+  return {
+    ...obs,
+    ...(childLine !== undefined && { childLine }),
+    ...(parentLine !== undefined && { parentLine }),
+  };
+}
+
 /** 두 줄을 모두 뺀다(줄이 없으면 그대로). */
 export function withoutLines(obs: Observation | null): Observation | null {
   if (!obs || (obs.childLine === undefined && obs.parentLine === undefined)) return obs;

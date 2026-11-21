@@ -12,6 +12,7 @@ import {
   parseModelJson,
   snapToFrameTime,
   withoutLines,
+  fillLinesFromTags,
 } from '../src/observation.ts';
 import { screenLines } from '../src/visualReview.ts';
 import { buildPrompt } from '../src/prompt.ts';
@@ -344,5 +345,46 @@ describe('선생님용 두 줄 — 재확인을 지나지 않은 주장 거르�
     expect('childLine' in obs).toBe(false);
     expect(obs.childStates).toEqual(base.childStates);
     expect(withoutLines(null)).toBeNull();
+  });
+});
+
+describe('선생님용 두 줄 — 빠진 줄을 확인된 태그로 채우기(fillLinesFromTags)', () => {
+  const tagged = normalise({})!;
+
+  it('모델 줄이 빠졌으면 첫 태그의 표시 문구로 한 줄씩 만든다', () => {
+    const obs = fillLinesFromTags({ ...withoutLines(tagged)!, childStates: ['FOCUSED', 'PLAYING_ALONE'], adultResponses: ['WAITING'], peopleCount: 2 })!;
+    expect(obs.childLine).toBe('아이는 한 가지에 푹 빠져 있어요.');
+    expect(obs.parentLine).toBe('어른은 기다려 줘요.');
+  });
+
+  it('모델이 쓴 줄이 남아 있으면 바꾸지 않는다', () => {
+    const obs = fillLinesFromTags({ ...tagged, childStates: ['FOCUSED'], peopleCount: 2, childLine: '아이가 블록을 쌓아요.', parentLine: '어른이 곁에서 기다려요.' })!;
+    expect(obs.childLine).toBe('아이가 블록을 쌓아요.');
+    expect(obs.parentLine).toBe('어른이 곁에서 기다려요.');
+  });
+
+  it('사람이 한 명뿐이면 어른 줄을, 아이가 보이지 않으면 두 줄 모두 만들지 않는다', () => {
+    const one = fillLinesFromTags({ ...withoutLines(tagged)!, childStates: ['CALM'], adultResponses: ['WAITING'], peopleCount: 1 })!;
+    expect(one.childLine).toBe('아이는 차분해요.');
+    expect(one.parentLine).toBeUndefined();
+    const none = fillLinesFromTags({ ...withoutLines(tagged)!, childStates: ['CALM'], adultResponses: ['WAITING'], peopleCount: 0 })!;
+    expect(none.childLine).toBeUndefined();
+    expect(none.parentLine).toBeUndefined();
+  });
+
+  it('태그가 없으면 줄을 만들지 않는다', () => {
+    const obs = fillLinesFromTags({ ...withoutLines(tagged)!, childStates: [], adultResponses: [], peopleCount: 2 })!;
+    expect(obs.childLine).toBeUndefined();
+    expect(obs.parentLine).toBeUndefined();
+    expect(fillLinesFromTags(null)).toBeNull();
+  });
+
+  it('모든 태그 문구가 선생님 줄 규칙을 통과한다(40자, 숫자 없음, 한 문장, 해요체)', () => {
+    for (const s of ['PLAYING_TOGETHER', 'PLAYING_ALONE', 'FOCUSED', 'MOVING_AROUND', 'SEEKING_ADULT', 'UPSET_CRYING', 'REFUSING', 'THROWING_OR_HITTING', 'CALM'] as const) {
+      expect(fillLinesFromTags({ ...withoutLines(tagged)!, childStates: [s], adultResponses: [], peopleCount: 1 })!.childLine, s).toBeDefined();
+    }
+    for (const a of ['JOINING_PLAY', 'TALKING', 'WAITING', 'COMFORTING', 'REDIRECTING', 'SETTING_LIMIT'] as const) {
+      expect(fillLinesFromTags({ ...withoutLines(tagged)!, childStates: ['CALM'], adultResponses: [a], peopleCount: 2 })!.parentLine, a).toBeDefined();
+    }
   });
 });
