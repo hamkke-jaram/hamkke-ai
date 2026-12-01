@@ -98,3 +98,18 @@ npm version minor && git push --follow-tags   # 계산 방법·기능이 바뀔 
 `npm version`이 `package.json`과 `package-lock.json`의 버전을 함께 올리고 태그를 단다.
 웹은 `package.json`의 tarball 주소(`.../archive/refs/tags/vX.Y.Z.tar.gz`)에서 버전을 올린 뒤
 `npm install`로 반영한다.
+
+## GitHub·GitLab 함께 올리기
+
+이 저장소는 GitHub(공개)와 GitLab(비공개) 두 곳에 같은 내용으로 둔다.
+
+```bash
+node scripts/sync-remotes.mjs --setup   # 처음 한 번: `git push origin <브랜치>` 한 번으로 두 곳에 올라가게
+node scripts/sync-remotes.mjs           # 두 곳이 같은지 비교(아무것도 올리지 않음)
+node scripts/sync-remotes.mjs --push    # 뒤처진 쪽을 앞선 쪽으로 빨리 감기해 올림
+```
+
+- GitLab 웹에서 MR을 합치거나 한쪽에만 push하면 두 곳이 어긋난다. 그때 `--push`로 맞춘다.
+- 덮어쓰기·지우기는 하지 않는다. 두 쪽이 갈라졌으면 멈추고 알리니, 받아서 직접 합친 뒤 `git push origin main`.
+- 기본으로 `main`과, `main`에 든 커밋을 가리키는 태그만 맞춘다. GitLab에만 있는 작업 브랜치는 공개 GitHub로 옮기지 않으며, 옮기려면 `--branch <이름>`.
+- 도구 점검: `node scripts/sync-remotes.selftest.mjs`(임시 저장소로 시험, 실제 원격은 건드리지 않음).
