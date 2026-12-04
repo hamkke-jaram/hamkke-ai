@@ -3,6 +3,8 @@
     {
       "id": "staged-01-blocks",
       "durationSec": 60,
+      "day": "day-1",
+      "conditions": { "source": "synthetic", "angle": "front", "light": "bright", "occlusion": "none" },
       "frames": [
         { "t": 0, "file": "frames/staged-01-blocks/01.jpg" },
         { "t": 10, "file": "frames/staged-01-blocks/02.jpg" },
@@ -13,13 +15,17 @@
       ],
       "expected": {
         "childStates": ["PLAYING_TOGETHER", "REFUSING"],
-        "adultResponses": ["WAITING", "TALKING"],
+        "adultResponses": ["WAITING"],
         "peopleCount": 2
-      }
+      },
+      "uncertain": { "childStates": [], "adultResponses": ["TALKING"] },
+      "events": []
     },
     {
       "id": "staged-02-empty-room",
       "durationSec": 30,
+      "day": "day-1",
+      "conditions": { "source": "synthetic", "angle": "side", "light": "dim", "occlusion": "none" },
       "frames": [
         { "t": 0, "file": "frames/staged-02-empty-room/01.jpg" },
         { "t": 15, "file": "frames/staged-02-empty-room/02.jpg" }
@@ -28,7 +34,41 @@
         "childStates": [],
         "adultResponses": [],
         "peopleCount": 0
-      }
+      },
+      "events": []
+    },
+    {
+      "id": "staged-03-ear-cover",
+      "durationSec": 24,
+      "day": "day-2",
+      "conditions": { "source": "synthetic", "angle": "side", "light": "dim", "occlusion": "partial" },
+      "frames": [
+        { "t": 0, "file": "frames/staged-03-ear-cover/01.jpg" },
+        { "t": 2, "file": "frames/staged-03-ear-cover/02.jpg" },
+        { "t": 4, "file": "frames/staged-03-ear-cover/03.jpg" },
+        { "t": 6, "file": "frames/staged-03-ear-cover/04.jpg" },
+        { "t": 8, "file": "frames/staged-03-ear-cover/05.jpg" },
+        { "t": 10, "file": "frames/staged-03-ear-cover/06.jpg" },
+        { "t": 12, "file": "frames/staged-03-ear-cover/07.jpg" },
+        { "t": 14, "file": "frames/staged-03-ear-cover/08.jpg" },
+        { "t": 16, "file": "frames/staged-03-ear-cover/09.jpg" },
+        { "t": 18, "file": "frames/staged-03-ear-cover/10.jpg" },
+        { "t": 20, "file": "frames/staged-03-ear-cover/11.jpg" },
+        { "t": 22, "file": "frames/staged-03-ear-cover/12.jpg" }
+      ],
+      "expected": {
+        "childStates": [],
+        "adultResponses": [],
+        "peopleCount": 1
+      },
+      "raters": ["A", "B"],
+      "events": [
+        { "behavior": "HANDS_RAISED", "start": 11.5, "end": 13.0, "rater": "A" },
+        { "behavior": "EAR_COVER", "start": 13.0, "end": 18.5, "rater": "A" },
+        { "behavior": "HANDS_RAISED", "start": 12.0, "end": 13.6, "rater": "B" },
+        { "behavior": "EAR_COVER", "start": 13.8, "end": 19.0, "rater": "B" },
+        { "behavior": "CRYING", "start": 19.0, "end": 23.5, "rater": "A", "uncertain": true }
+      ]
     }
   ]
 }

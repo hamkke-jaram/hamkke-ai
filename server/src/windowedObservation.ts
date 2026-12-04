@@ -8,7 +8,8 @@ const childSubject = /(?:아이|유아|영아|어린이|아기)(?:가|는)(?=\s)
 const crying = /(?:아이|유아|영아|어린이|아기)(?:가|는)\s[^.!?…]{0,48}(?:울고|울어요|울었|흐느[끼껴])/;
 const coveringEars = /^(?:아이가|아이는)\s[^.!?…]{0,32}귀를\s*(?:가리|가려|막|덮)/;
 
-function importance(note: string): number {
+/** 메모·요약 문장의 중요도: 2 = 울음·귀 가림·던지기, 1 = 아이가 주어인 문장, 0 = 그 밖. 평가 도구(server/eval)의 검토 순서 계산도 이 함수를 쓴다. */
+export function importance(note: string): number {
   if (crying.test(note) || coveringEars.test(note) || note.includes('손에 들고 있던 물체를 던져요.')) return 2;
   return childSubject.test(note) ? 1 : 0;
 }

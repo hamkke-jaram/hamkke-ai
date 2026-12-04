@@ -15,6 +15,12 @@ const CLIP: LabelClip = {
     { t: 10, file: 'b.jpg' },
   ],
   expected: { childStates: ['PLAYING_TOGETHER', 'UPSET_CRYING'], adultResponses: ['WAITING'], peopleCount: 2 },
+  uncertain: { childStates: [], adultResponses: [] },
+  conditions: {},
+  day: null,
+  raters: [],
+  events: [],
+  eventsLabelled: false,
 };
 
 const FRAMES = [
@@ -26,9 +32,16 @@ describe('라벨 파일', () => {
   it('예시 파일을 읽을 수 있다', () => {
     const example = JSON.parse(readFileSync(new URL('../eval/vl-labels.example.json', import.meta.url), 'utf8')) as unknown;
     const clips = parseLabels(example);
-    expect(clips.map((c) => c.id)).toEqual(['staged-01-blocks', 'staged-02-empty-room']);
+    expect(clips.map((c) => c.id)).toEqual(['staged-01-blocks', 'staged-02-empty-room', 'staged-03-ear-cover']);
     expect(clips[0]!.frames).toHaveLength(6);
+    expect(clips[0]!.uncertain).toEqual({ childStates: [], adultResponses: ['TALKING'] });
     expect(clips[1]!.expected).toEqual({ childStates: [], adultResponses: [], peopleCount: 0 });
+    expect(clips[2]!.frames).toHaveLength(12);
+    expect(clips[2]!.raters).toEqual(['A', 'B']);
+    expect(clips[2]!.events).toHaveLength(5);
+    expect(clips[2]!.conditions).toEqual({ source: 'synthetic', angle: 'side', light: 'dim', occlusion: 'partial' });
+    // 행동이 없던 클립도 events: [] 로 적어 행동 채점(헛기록)에 넣는다.
+    expect(clips.map((c) => c.eventsLabelled)).toEqual([true, true, true]);
   });
 
   it('목록에 없는 태그, 겹친 id, 잘못된 장수는 거절한다', () => {
@@ -49,7 +62,9 @@ describe('라벨 파일', () => {
 
 describe('태그 비교와 글 통계', () => {
   it('일치·놓침·더함', () => {
-    expect(compareTags(['A', 'B'], ['B', 'C'])).toEqual({ matched: ['B'], missed: ['A'], extra: ['C'] });
+    expect(compareTags(['A', 'B'], ['B', 'C'])).toEqual({ matched: ['B'], missed: ['A'], extra: ['C'], uncertain: [] });
+    // 판단 불가로 둔 태그는 붙여도 더함이 아니다.
+    expect(compareTags(['A'], ['A', 'C', 'D'], ['C'])).toEqual({ matched: ['A'], missed: [], extra: ['D'], uncertain: ['C'] });
   });
 
   it('문장 검사에 걸린 글과 버려진 글, 목록에 없는 태그를 센다', () => {

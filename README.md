@@ -22,7 +22,7 @@
 | `server/src/` | AI 관찰 기록 서버(Node 24, npm 실행 의존성 없음). `app.ts` 요청 처리, `jwt.ts` 토큰·영수증, `frames.ts` 사진 검사, `observation.ts` 출력 검사, `prompt.ts` 프롬프트 `obs-v2`, `ollama.ts` 모델 제공자 |
 | `server/src/` (운영) | `fallback.ts` 대신 쓰는 모델, `metrics.ts` 지표, `providers.ts` 환경 변수로 제공자 만들기 |
 | `server/test/` | 서버 테스트(가짜 제공자, 네트워크·모델 없음) |
-| `server/eval/` | VL 관찰 기록 평가 도구(사람 라벨과 태그 비교, 문장 검사에 걸린 글 수). 사진·라벨은 커밋하지 않는다 |
+| `server/eval/` | VL 관찰 기록 평가 도구(사람 라벨과 태그 비교, 사람이 적은 행동 구간과 AI 메모 시각 비교, 조건별 표, 라벨러 일치도, 검토 예산, 문장 검사에 걸린 글 수). 사진·라벨은 커밋하지 않는다 |
 | `server/Dockerfile` | 서버 이미지(빌드 문맥은 저장소 루트) |
 
 ## AI 관찰 기록 서버 (`server/`)
@@ -84,7 +84,14 @@ npm run eval:vl -- --labels server/eval/vl-labels.json   # VL 관찰 기록 평�
 
 평가 결과는 내부 개선용이다. 앱·발표 자료에 "○○% 맞음" 같은 퍼센트 수치로 쓰지 않는다.
 
-AI 관찰 기록(VL)의 품질 비교는 `server/eval/` 의 CLI 로 한다. 연출 영상에서 뽑은 장면 사진과 사람이 붙인 태그(`vl-labels.json`)를 서버와 같은 코드로 모델에 보내 일치·놓침·더함 수를 센다. 사용법은 [server/eval/README.md](server/eval/README.md).
+AI 관찰 기록(VL)의 품질 비교는 `server/eval/` 의 CLI 로 한다. 연출 영상에서 뽑은 장면 사진과 사람 라벨(`vl-labels.json`)을 서버와 같은 코드로 모델에 보낸다(6장보다 많으면 서버처럼 6장씩 나눠 합친다). 세는 것은 다음과 같다.
+
+- 태그의 일치·놓침·더함 수.
+- 행동 구간 채점: 사람은 행동의 시작 시각이 아니라 이어진 구간을 적고, AI 메모 시각이 그 안에 들면 맞힘이다. 맞힘·놓침·헛기록과, 사진 간격 때문에 볼 수 없었던 사건을 센다.
+- 촬영 조건별 표, 라벨러끼리의 일치도.
+- 선생님이 하루에 볼 수 있는 기록 수 안에 중요 행동이 남는 몫.
+
+사진만으로 가릴 수 없다고 적은 태그·구간은 채점하지 않는다. 사용법은 [server/eval/README.md](server/eval/README.md).
 
 ## 릴리스
 

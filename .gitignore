@@ -7,4 +7,6 @@ eval/videos/
 *.m4v
 *.csv
 server/eval/frames/
-server/eval/vl-labels.json
+server/eval/vl-labels*.json
+!server/eval/vl-labels.example.json
+server/eval/runs/
